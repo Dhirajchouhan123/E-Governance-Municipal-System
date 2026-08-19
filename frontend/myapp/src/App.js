@@ -18,71 +18,136 @@ import WorkerSignup from './components/Login_Signup/worker_signup';
 import CorporatorDashboard from './components/corporator_dashboard/corporatorDashPage';
 import CorporatorComplaintDetailPage from './components/corporator_dashboard/complaintDetailPage';
 
-// ⭐ LOGIN PAGES
 import AdminLogin from "./components/Login_Signup/adminLogin";
 import EmployeeLogin from "./components/Login_Signup/employeeLogin";
 import LoginChoice from "./components/Login_Signup/loginChoice";
 
-// ⭐ SEARCH RESULT PAGE
 import SearchResultPage from "./components/search/searchResultPage";
 
-// ⭐ NEW ROLE-BASED HOME PAGES
 import CitizenHome from "./components/home/CitizenHome";
 import EmployeeHome from "./components/home/EmployeeHome";
 import AdminHome from "./components/home/AdminHome";
 
 function App() {
 
-  const [value, setValue] = React.useState({ exists: false })
+  const [value, setValue] = React.useState({
+    exists: false,
+    loading: true
+  });
+
+  React.useEffect(() => {
+
+    const restoreSession = async () => {
+
+      try {
+
+        const response = await fetch(
+          "http://localhost:3307/user/session",
+          {
+            method: "GET",
+            credentials: "include"
+          }
+        );
+
+        const data = await response.json();
+
+        if (data.authenticated) {
+
+          setValue({
+            exists: true,
+            loading: false,
+            type: data.type,
+            user: data.user,
+            user_id: data.user_id,
+            profile_image: data.profile_image
+          });
+
+        } else {
+
+          setValue({
+            exists: false,
+            loading: false
+          });
+
+        }
+
+      } catch (error) {
+
+        console.log("Session restore failed:", error);
+
+        setValue({
+          exists: false,
+          loading: false
+        });
+
+      }
+
+    };
+
+    restoreSession();
+
+  }, []);
 
   return (
     <div className="App">
+
       <Router>
+
         <UserContext.Provider value={{ value, setValue }}>
+
           <Routes>
 
-            {/* Public Home Page */}
             <Route path='/' element={<Home />} />
 
-            {/* ⭐ Login Choice Page */}
             <Route path='/loginchoice' element={<LoginChoice />} />
 
-            {/* ⭐ Citizen Login */}
             <Route path='/login' element={<Login />} />
+
             <Route path='/register' element={<CitizenSignup />} />
 
-            {/* ⭐ Employee & Admin Login */}
             <Route path='/adminlogin' element={<AdminLogin />} />
+
             <Route path='/employeelogin' element={<EmployeeLogin />} />
 
-            {/* ⭐ ROLE-BASED HOME DASHBOARDS */}
             <Route path='/userhome' element={<CitizenHome />} />
+
             <Route path='/employeehome' element={<EmployeeHome />} />
+
             <Route path='/adminhome' element={<AdminHome />} />
 
-            {/* Existing Dashboards */}
             <Route path='/complaint' element={<ComplaintPage />} />
+
             <Route path='/empdash' element={<WorkerDashboard />} />
+
             <Route path='/usercomplaints' element={<UserCompalints />} />
+
             <Route path='/admindash' element={<AdminDashboard />} />
+
             <Route path='/corporatordash' element={<CorporatorDashboard />} />
 
-            {/* Complaint Views */}
             <Route path='/success' element={<SuccessMsgPage />} />
-            <Route path='/viewcomplaint' element={<ComplaintDetailPage />} />
-            <Route path='/viewcorporatorcomplaint' element={<CorporatorComplaintDetailPage />} />
 
-            {/* Search */}
+            <Route path='/viewcomplaint' element={<ComplaintDetailPage />} />
+
+            <Route
+              path='/viewcorporatorcomplaint'
+              element={<CorporatorComplaintDetailPage />}
+            />
+
             <Route path='/search' element={<SearchResultPage />} />
 
-            {/* Other Pages */}
             <Route path='/contact' element={<Contact />} />
+
             <Route path='/about' element={<About />} />
+
             <Route path='/workersignup' element={<WorkerSignup />} />
 
           </Routes>
+
         </UserContext.Provider>
+
       </Router>
+
     </div>
   );
 }

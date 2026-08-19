@@ -1,6 +1,7 @@
 const express = require('express')
 const router = express.Router()
 const complaintController = require('../controllers/complaintsController')
+const authMiddleware = require('../middleware/authMiddleware')
 
 router.route('/')
 .get(complaintController.registerComplaint)
@@ -22,7 +23,6 @@ router.route('/getallcomplaints')
 .post(complaintController.fetchAllData)
 .put(complaintController.fetchAllData)
 
-
 router.route('/updatecomplaint')
 .get(complaintController.updatecomplaint)
 .post(complaintController.updatecomplaint)
@@ -39,9 +39,9 @@ router.route('/getcomplainttimeline')
 .put(complaintController.getcomplainttimeline)
 
 router.route('/fetchusercomplaints')
-.get(complaintController.fetchUserComplaints)
-.post(complaintController.fetchUserComplaints)
-.put(complaintController.fetchUserComplaints)
+.get(authMiddleware, complaintController.fetchUserComplaints)
+.post(authMiddleware, complaintController.fetchUserComplaints)
+.put(authMiddleware, complaintController.fetchUserComplaints)
 
 router.route('/updateempdate')
 .get(complaintController.updateEmpDate)

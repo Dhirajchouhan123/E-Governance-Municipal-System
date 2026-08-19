@@ -1,4 +1,4 @@
-import React, { useContext, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { UserContext } from "../context";
 import toast, { Toaster } from "react-hot-toast";
@@ -8,7 +8,8 @@ axios.defaults.baseURL = "http://localhost:3307";
 axios.defaults.withCredentials = true;
 
 export default function Login() {
-  const { setValue } = useContext(UserContext);
+
+  const { value, setValue } = useContext(UserContext);
 
   const [form, setForm] = useState({
     username: "",
@@ -17,16 +18,38 @@ export default function Login() {
 
   const navigate = useNavigate();
 
+  useEffect(() => {
+
+    if (value.exists === true) {
+
+      if (value.type === "admin") {
+        navigate("/adminhome");
+      } 
+      else if (value.type === "employee") {
+        navigate("/employeehome");
+      } 
+      else {
+        navigate("/userhome");
+      }
+
+    }
+
+  }, [value.exists, value.type, navigate]);
+
   async function verify() {
+
     try {
+
       const response = await axios.post("/user/auth", form);
 
       if (response.status === 200 && response.data.exists === 1) {
+
         const userType = response.data.type;
 
         setValue((prev) => ({
           ...prev,
           exists: true,
+          loading: false,
           type: userType,
           user: response.data.user,
           user_id: response.data.user_id,
@@ -35,24 +58,31 @@ export default function Login() {
 
         toast.success("Login Successful!");
 
-        setTimeout(() => {
-          if (userType === "admin") navigate("/adminhome");
-          else if (userType === "employee") navigate("/employeehome");
-          else navigate("/userhome");
-        }, 800);
-
       } else {
+
         toast.error("Incorrect Username or Password!");
+
       }
+
     } catch (error) {
+
       console.log("LOGIN ERROR:", error);
+
       toast.error("Connection Error!");
+
     }
+
   }
 
   const handleChange = (e) => {
+
     const { name, value } = e.target;
-    setForm((prev) => ({ ...prev, [name]: value }));
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value
+    }));
+
   };
 
   return (
@@ -60,6 +90,7 @@ export default function Login() {
       className="w-full h-screen flex items-center justify-center bg-cover bg-center bg-no-repeat"
       style={{ backgroundImage: "url('/loginpage2.png')" }}
     >
+
       <Toaster />
 
       <div className="w-[380px] p-10 rounded-2xl
@@ -68,7 +99,8 @@ export default function Login() {
                       animate-[fadeIn_1s_ease]">
 
         <div className="w-full h-[3px] rounded-full mb-6
-                        bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 shadow-lg"></div>
+                        bg-gradient-to-r from-blue-500 via-purple-500 to-pink-500 shadow-lg">
+        </div>
 
         <h1 className="text-white text-3xl text-center font-bold drop-shadow-lg mb-8">
           Login
@@ -118,7 +150,9 @@ export default function Login() {
         >
           Not registered? Signup Now!
         </p>
+
       </div>
+
     </div>
   );
 }

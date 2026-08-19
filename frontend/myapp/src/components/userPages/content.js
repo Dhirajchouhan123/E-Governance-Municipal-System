@@ -12,15 +12,19 @@ export default function ComplaintSection(){
   const navigate = useNavigate()
   const [data, setData] = useState([])
 
-  useEffect(()=>{
-    if(value.exists ===false){
-      navigate('/login')
+  useEffect(() => {
+    if (value.loading) {
+        return;
     }
-    else{
-      setUserId(value.user_id)
-      fetchComplaints(value.user_id)
+
+    if (value.exists === false) {
+        navigate('/login');
+        return;
     }
-  },[])
+
+    setUserId(value.user_id);
+    fetchComplaints(value.user_id);
+}, [value.loading, value.exists, value.user_id]);
 
   const fetchComplaints = async(id)=>{
     await axios.post('/complaint/fetchusercomplaints', {id:id}).then((response)=>{

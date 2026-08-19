@@ -47,7 +47,38 @@ const auth = async (req, res) => {
     }
 };
 
+const session = async (req, res) => {
+    try {
+        const token = req.cookies.token;
+
+        if (!token) {
+            return res.json({
+                authenticated: false
+            });
+        }
+
+        const decoded = jwt.verify(
+            token,
+            process.env.JWT_SECRET
+        );
+
+        res.json({
+            authenticated: true,
+            exists: true,
+            user_id: decoded.user_id,
+            user: decoded.user,
+            type: decoded.type
+        });
+
+    } catch (error) {
+        res.json({
+            authenticated: false
+        });
+    }
+};
+
 module.exports = {
     registerUser,
-    auth
+    auth,
+    session
 };
