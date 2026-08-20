@@ -32,14 +32,17 @@ const auth = async (req, res) => {
 
             res.cookie('token', token, {
                 httpOnly: true,
-                secure: false,
-                sameSite: 'lax',
+                secure: true,
+                sameSite: 'none',
                 maxAge: 7 * 24 * 60 * 60 * 1000
             });
         }
 
         res.json(response);
+
     } catch (error) {
+        console.error("AUTH ERROR:", error);
+
         res.status(500).json({
             exists: 0,
             error: error.message
@@ -71,6 +74,8 @@ const session = async (req, res) => {
         });
 
     } catch (error) {
+        console.error("SESSION ERROR:", error.message);
+
         res.json({
             authenticated: false
         });

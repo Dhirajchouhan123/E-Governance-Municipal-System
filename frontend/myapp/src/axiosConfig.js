@@ -1,6 +1,8 @@
 import axios from "axios";
 
 axios.defaults.baseURL =
-  process.env.REACT_APP_API_URL || "http://localhost:3307";
+    "https://e-governance-backend.onrender.com";
 
 axios.defaults.withCredentials = true;
+
+export default axios;

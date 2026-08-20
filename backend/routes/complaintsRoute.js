@@ -1,66 +1,68 @@
-const express = require('express')
-const router = express.Router()
-const complaintController = require('../controllers/complaintsController')
-const authMiddleware = require('../middleware/authMiddleware')
+const express = require('express');
+
+const router = express.Router();
+
+const complaintController = require('../controllers/complaintsController');
+const authMiddleware = require('../middleware/authMiddleware');
 
 router.route('/')
-.get(complaintController.registerComplaint)
-.post(complaintController.registerComplaint)
-.put(complaintController.registerComplaint)
+    .get(complaintController.registerComplaint)
+    .post(complaintController.registerComplaint)
+    .put(complaintController.registerComplaint);
 
 router.route('/getCount')
-.get(complaintController.complaintData)
-.post(complaintController.complaintData)
-.put(complaintController.complaintData)
+    .get(complaintController.complaintData)
+    .post(complaintController.complaintData)
+    .put(complaintController.complaintData);
 
 router.route('/search/:id')
-.get(complaintController.searchData)
-.post(complaintController.searchData)
-.put(complaintController.searchData)
+    .get(complaintController.searchData)
+    .post(complaintController.searchData)
+    .put(complaintController.searchData);
 
 router.route('/getallcomplaints')
-.get(complaintController.fetchAllData)
-.post(complaintController.fetchAllData)
-.put(complaintController.fetchAllData)
+    .get(complaintController.fetchAllData)
+    .post(complaintController.fetchAllData)
+    .put(complaintController.fetchAllData);
 
 router.route('/updatecomplaint')
-.get(complaintController.updatecomplaint)
-.post(complaintController.updatecomplaint)
-.put(complaintController.updatecomplaint)
+    .get(complaintController.updatecomplaint)
+    .post(complaintController.updatecomplaint)
+    .put(complaintController.updatecomplaint);
 
 router.route('/addcomment')
-.get(complaintController.addComment)
-.post(complaintController.addComment)
-.put(complaintController.addComment)
+    .get(complaintController.addComment)
+    .post(complaintController.addComment)
+    .put(complaintController.addComment);
 
 router.route('/getcomplainttimeline')
-.get(complaintController.getcomplainttimeline)
-.post(complaintController.getcomplainttimeline)
-.put(complaintController.getcomplainttimeline)
+    .get(complaintController.getcomplainttimeline)
+    .post(complaintController.getcomplainttimeline)
+    .put(complaintController.getcomplainttimeline);
 
 router.route('/fetchusercomplaints')
-.get(authMiddleware, complaintController.fetchUserComplaints)
-.post(authMiddleware, complaintController.fetchUserComplaints)
-.put(authMiddleware, complaintController.fetchUserComplaints)
+    .get(authMiddleware, complaintController.fetchUserComplaints)
+    .post(authMiddleware, complaintController.fetchUserComplaints)
+    .put(authMiddleware, complaintController.fetchUserComplaints);
 
 router.route('/updateempdate')
-.get(complaintController.updateEmpDate)
-.post(complaintController.updateEmpDate)
-.put(complaintController.updateEmpDate)
+    .get(complaintController.updateEmpDate)
+    .post(complaintController.updateEmpDate)
+    .put(complaintController.updateEmpDate);
 
 router.route('/getassignedcomplaints/:empId')
-.get(complaintController.fetchEmpData)
-.post(complaintController.fetchEmpData)
-.put(complaintController.fetchEmpData)
+    .get(complaintController.fetchEmpData)
+    .post(complaintController.fetchEmpData)
+    .put(complaintController.fetchEmpData);
 
 router.route('/getwardcomplaints/:corporatorId')
-.get(complaintController.fetchWardWiseData)
-.post(complaintController.fetchWardWiseData)
-.put(complaintController.fetchWardWiseData)
+    .get(complaintController.fetchWardWiseData)
+    .post(complaintController.fetchWardWiseData)
+    .put(complaintController.fetchWardWiseData);
 
 router.route('/warning/:empId')
-.get(complaintController.fetchWarnings)
-.post(complaintController.fetchWarnings)
-.put(complaintController.fetchWarnings)
+    .get(complaintController.fetchWarnings)
+    .post(complaintController.fetchWarnings)
+    .put(complaintController.fetchWarnings);
 
-module.exports = router
+module.exports = router;

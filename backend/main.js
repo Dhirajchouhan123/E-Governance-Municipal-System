@@ -8,19 +8,8 @@ const cookieParser = require('cookie-parser');
 
 const app = express();
 
-const allowedOrigins = [
-    'http://localhost:3000',
-    'https://e-governance-municipal-system.onrender.com'
-];
-
 app.use(cors({
-    origin: function (origin, callback) {
-        if (!origin || allowedOrigins.includes(origin)) {
-            callback(null, true);
-        } else {
-            callback(new Error('Not allowed by CORS'));
-        }
-    },
+    origin: process.env.FRONTEND_URL || 'https://e-governance-municipal-system.onrender.com',
     credentials: true
 }));
 
@@ -42,6 +31,7 @@ app.use('/employee', require('./routes/employeeRoute'));
 app.use('/admin', require('./routes/adminRoute'));
 
 setTimeout(() => {
+
     console.log("Starting cron jobs...");
 
     try {
@@ -49,6 +39,7 @@ setTimeout(() => {
     } catch (err) {
         console.error("Cron job error:", err.message);
     }
+
 }, 2000);
 
 const PORT = process.env.PORT || 3307;
