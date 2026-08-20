@@ -8,14 +8,27 @@ const cookieParser = require('cookie-parser');
 
 const app = express();
 
+const allowedOrigins = [
+    'http://localhost:3000',
+    'https://e-governance-municipal-system.onrender.com'
+];
+
 app.use(cors({
-    origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+    origin: function (origin, callback) {
+        if (!origin || allowedOrigins.includes(origin)) {
+            callback(null, true);
+        } else {
+            callback(new Error('Not allowed by CORS'));
+        }
+    },
     credentials: true
 }));
 
 app.use(cookieParser());
 
-app.use(express.json({ limit: '200mb' }));
+app.use(express.json({
+    limit: '200mb'
+}));
 
 app.use(express.urlencoded({
     limit: '200mb',
