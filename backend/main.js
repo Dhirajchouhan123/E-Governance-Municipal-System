@@ -32,7 +32,7 @@ setTimeout(() => {
     console.log("Starting cron jobs...");
 
     try {
-        require('./cronJobs');
+        require('./cronjobs');
     } catch (err) {
         console.error("Cron job error:", err.message);
     }
