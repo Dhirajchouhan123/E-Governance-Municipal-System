@@ -29,7 +29,7 @@ export default function CitizenSignup() {
     // REGISTER USER
     // -------------------------
     async function regUser() {
-        await axios.post('http://localhost:3307/user', form)
+        axios.post('/user', form)
             .then(function (response) {
                 if (response.status === 200) {
                     toast.success('Successfully Signed Up!');

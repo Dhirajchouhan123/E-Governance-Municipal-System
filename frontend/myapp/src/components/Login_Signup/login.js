@@ -4,7 +4,7 @@ import { UserContext } from "../context";
 import toast, { Toaster } from "react-hot-toast";
 import axios from "axios";
 
-axios.defaults.baseURL = "http://localhost:3307";
+
 axios.defaults.withCredentials = true;
 
 export default function Login() {

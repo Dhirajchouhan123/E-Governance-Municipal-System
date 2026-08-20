@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { UserContext } from "../context";
 import toast, { Toaster } from "react-hot-toast";
 
-axios.defaults.baseURL = "http://localhost:3307";
+
 
 export default function AdminLogin() {
   const { setValue } = useContext(UserContext);
