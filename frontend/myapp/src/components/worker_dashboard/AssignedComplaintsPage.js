@@ -7,6 +7,7 @@ import toast, { Toaster } from "react-hot-toast";
 
 export default function AssignedComplaintsPage() {
   const { value } = useContext(UserContext);
+
   const empId = value.user_id;
 
   const [complaints, setComplaints] = useState([]);
@@ -16,18 +17,26 @@ export default function AssignedComplaintsPage() {
   const [modalOpen, setModalOpen] = useState(false);
 
   useEffect(() => {
-    fetchComplaints();
-  }, []);
+    if (empId) {
+      fetchComplaints();
+    }
+  }, [empId]);
 
-  // ⭐ Fetch complaints assigned to this employee
   const fetchComplaints = async () => {
     try {
-      const res = await axios.get(`/complaint/getAssigned/${empId}`);
-      setComplaints(res.data || []);
-      setLoading(false);
+      setLoading(true);
+
+      const res = await axios.get(
+        `/complaint/getassignedcomplaints/${empId}`
+      );
+
+      setComplaints(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      console.log(err);
+      console.log("Assigned complaints error:", err);
       toast.error("Failed to load assigned complaints");
+      setComplaints([]);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -43,99 +52,215 @@ export default function AssignedComplaintsPage() {
 
   return (
     <div className="min-h-screen bg-[#0f172a] text-white flex flex-col">
+
       <Navbar />
+
       <Sidebar role="employee" />
 
       <Toaster position="top-right" />
 
-      <div className="md:ml-64 pt-24 px-6 pb-10 animate-fadeIn flex-1">
-        <h1 className="text-3xl font-bold mb-6">Assigned Complaints</h1>
+      <main className="md:ml-64 pt-24 px-6 pb-10 flex-1">
 
-        {loading && <p className="text-gray-400">Loading...</p>}
+        <h1 className="text-3xl font-bold mb-8 text-center">
+          Assigned Complaints
+        </h1>
 
-        {/* GRID LIST */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {!loading &&
-            complaints.map((c) => (
+        {loading && (
+          <p className="text-center text-gray-400 text-lg">
+            Loading complaints...
+          </p>
+        )}
+
+        {!loading && complaints.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+            {complaints.map((c) => (
               <div
                 key={c.complaint_number}
                 onClick={() => openModal(c)}
-                className="p-6 bg-white/5 border border-white/10 rounded-lg shadow-lg hover:bg-white/10 cursor-pointer transition"
+                className="p-6 bg-[#1e293b] border border-white/10 rounded-xl shadow-lg hover:bg-[#263449] cursor-pointer transition"
               >
-                <h2 className="text-xl font-semibold">{c.complaint_type}</h2>
-                <p className="text-gray-300 text-sm mt-2">
-                  {c.complaint_description}
+
+                <h2 className="text-xl font-semibold text-center">
+                  {c.complaint_type || "Complaint"}
+                </h2>
+
+                <p className="text-gray-300 text-sm mt-3">
+                  {c.complaint_description || "No description available"}
                 </p>
 
-                <div className="flex items-center gap-2 mt-3 text-sm">
-                  <span className="px-2 py-1 bg-blue-600 text-white text-xs rounded">
+                <div className="flex flex-wrap items-center gap-2 mt-4">
+
+                  <span className="px-3 py-1 bg-blue-600 text-white text-xs rounded">
                     CUId: {c.complaint_number}
                   </span>
-                  <span className="px-2 py-1 bg-yellow-600 text-white text-xs rounded">
-                    Priority: {c.priority ?? "Low"}
+
+                  <span className="px-3 py-1 bg-yellow-600 text-white text-xs rounded">
+                    Priority: {c.priority || "Low"}
                   </span>
-                  <span className="px-2 py-1 bg-green-700 text-white text-xs rounded">
-                    Status: {c.complaint_status}
+
+                  <span
+                    className={`px-3 py-1 text-white text-xs rounded ${
+                      c.complaint_status === "Resolved"
+                        ? "bg-green-700"
+                        : c.complaint_status === "Working"
+                        ? "bg-blue-700"
+                        : "bg-gray-600"
+                    }`}
+                  >
+                    Status: {c.complaint_status || "Pending"}
                   </span>
+
                 </div>
 
-                <p className="text-gray-400 text-xs mt-3">
-                  Date: {c.registration_date?.slice(0, 10)}
+                <p className="text-gray-400 text-xs mt-4">
+                  Date: {c.registration_date || "N/A"}
                 </p>
+
               </div>
             ))}
-        </div>
+
+          </div>
+        )}
 
         {!loading && complaints.length === 0 && (
           <p className="text-center text-gray-400 text-lg mt-10">
             No complaints assigned.
           </p>
         )}
-      </div>
 
-      {/* ⭐ MODAL FOR COMPLAINT DETAILS */}
+      </main>
+
       {modalOpen && selectedComplaint && (
+
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm flex justify-center items-center z-[999]"
+          className="fixed inset-0 bg-black/70 backdrop-blur-sm flex justify-center items-center z-[999] p-4"
           onClick={closeModal}
         >
+
           <div
-            className="bg-[#1a1a1a] w-[90%] md:w-[600px] p-6 rounded-xl shadow-xl text-white animate-fadeIn"
+            className="bg-[#1a1a1a] w-[95%] md:w-[600px] max-h-[85vh] overflow-y-auto p-6 rounded-xl shadow-xl text-white"
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-2xl font-bold mb-4">
-              Complaint Details (CUId: {selectedComplaint.complaint_number})
+
+            <h2 className="text-2xl font-bold mb-6 text-center">
+              Complaint Details
             </h2>
 
-            <p className="text-gray-400"><b>Type:</b> {selectedComplaint.complaint_type}</p>
-            <p className="text-gray-400"><b>Description:</b> {selectedComplaint.complaint_description}</p>
-            <p className="text-gray-400"><b>Address:</b> {selectedComplaint.complaint_address}</p>
-            <p className="text-gray-400"><b>Status:</b> {selectedComplaint.complaint_status}</p>
+            <div className="space-y-3 text-gray-300 text-center">
 
-            <p className="text-gray-400 mt-2">
-              <b>Registered:</b> {selectedComplaint.registration_date?.slice(0, 10)}
-            </p>
+              <p>
+                <b className="text-white">CUId:</b>{" "}
+                {selectedComplaint.complaint_number}
+              </p>
 
-            {/* Complaint Image */}
-            {selectedComplaint.complaint_photo && (
-              <img
-                src={selectedComplaint.complaint_photo}
-                alt="Complaint"
-                className="mt-4 rounded-lg border border-white/10"
-              />
+              <p>
+                <b className="text-white">Type:</b>{" "}
+                {selectedComplaint.complaint_type || "Not specified"}
+              </p>
+
+              <p>
+                <b className="text-white">Description:</b>{" "}
+                {selectedComplaint.complaint_description || "N/A"}
+              </p>
+
+              <p>
+                <b className="text-white">Address:</b>{" "}
+                {selectedComplaint.complaint_address || "Not specified"}
+              </p>
+
+              <p>
+                <b className="text-white">Status:</b>{" "}
+                {selectedComplaint.complaint_status || "Pending"}
+              </p>
+
+              <p>
+                <b className="text-white">Priority:</b>{" "}
+                {selectedComplaint.priority || "Low"}
+              </p>
+
+              <p>
+                <b className="text-white">Department:</b>{" "}
+                {selectedComplaint.department || "Not specified"}
+              </p>
+
+              <p>
+                <b className="text-white">Ward:</b>{" "}
+                {selectedComplaint.ward ?? "Not specified"}
+              </p>
+
+              <p>
+                <b className="text-white">Registered:</b>{" "}
+                {selectedComplaint.registration_date || "N/A"}
+              </p>
+
+              {selectedComplaint.registration_time && (
+                <p>
+                  <b className="text-white">Registration Time:</b>{" "}
+                  {selectedComplaint.registration_time}
+                </p>
+              )}
+
+              {selectedComplaint.estimated_time && (
+                <p>
+                  <b className="text-white">Estimated Completion:</b>{" "}
+                  {selectedComplaint.estimated_time}
+                </p>
+              )}
+
+              {selectedComplaint.completion_date && (
+                <p>
+                  <b className="text-white">Completed:</b>{" "}
+                  {selectedComplaint.completion_date}
+                </p>
+              )}
+
+              {selectedComplaint.completion_time && (
+                <p>
+                  <b className="text-white">Completion Time:</b>{" "}
+                  {selectedComplaint.completion_time}
+                </p>
+              )}
+
+            </div>
+
+            {selectedComplaint.problemImage && (
+              <div className="mt-6">
+
+                <h3 className="text-lg font-semibold text-center mb-3">
+                  Complaint Image
+                </h3>
+
+                <div className="border border-white/10 rounded-lg overflow-hidden bg-black/20 flex justify-center">
+
+                  <img
+                    src={selectedComplaint.problemImage}
+                    alt="Complaint"
+                    className="max-w-full max-h-[400px] object-contain"
+                  />
+
+                </div>
+
+              </div>
             )}
 
             <div className="flex justify-end mt-6">
+
               <button
                 onClick={closeModal}
-                className="px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg"
+                className="px-5 py-2 bg-red-600 hover:bg-red-700 rounded-lg transition"
               >
                 Close
               </button>
+
             </div>
+
           </div>
+
         </div>
+
       )}
+
     </div>
   );
 }

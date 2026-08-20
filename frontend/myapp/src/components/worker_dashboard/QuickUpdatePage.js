@@ -1,183 +1,348 @@
-// frontend/src/components/employee_dashboard/QuickUpdatePage.js
-
 import React, { useEffect, useState, useContext } from "react";
 import axios from "axios";
 import Navbar from "../home/navbar";
 import Sidebar from "../home/Sidebar";
 import { UserContext } from "../context";
 import toast, { Toaster } from "react-hot-toast";
-import { useNavigate } from "react-router-dom";
 
 export default function QuickUpdatePage() {
   const { value } = useContext(UserContext);
-  const navigate = useNavigate();
 
-  // safe access — value might be undefined at first render
   const empId = value?.user_id;
 
-  const [loading, setLoading] = useState(true);
   const [complaints, setComplaints] = useState([]);
-  const [comment, setComment] = useState("");
-  const [selectedComplaint, setSelectedComplaint] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [updating, setUpdating] = useState(null);
+
+  const [comments, setComments] = useState({});
 
   useEffect(() => {
-    // guard: only employees should access this page
-    if (!value?.exists || value?.type !== "employee") {
-      navigate("/employeelogin");
-      return;
-    }
-
-    // fetch assigned complaints when empId is available
     if (empId) {
-      fetchAssignedComplaints();
+      fetchComplaints();
     }
-    // include dependencies used inside effect to satisfy eslint
-  }, [empId, value?.exists, value?.type, navigate]);
+  }, [empId]);
 
-  // ⭐ Fetch complaints assigned to this employee
-  const fetchAssignedComplaints = async () => {
+  const fetchComplaints = async () => {
     try {
       setLoading(true);
-      const res = await axios.get(`/complaint/getAssigned/${empId}`);
-      setComplaints(res.data || []);
-    } catch (err) {
-      console.log(err);
-      toast.error("Error loading complaints");
+
+      const response = await axios.get(
+        `/complaint/getassignedcomplaints/${empId}`
+      );
+
+      setComplaints(response.data || []);
+    } catch (error) {
+      console.log("Fetch complaints error:", error);
+      toast.error("Failed to load assigned complaints");
     } finally {
       setLoading(false);
     }
   };
 
-  // ⭐ Update complaint status
+  const getCurrentDateTime = () => {
+    const now = new Date();
+
+    const year = now.getFullYear();
+
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+
+    const date = String(now.getDate()).padStart(2, "0");
+
+    const hours = String(now.getHours()).padStart(2, "0");
+
+    const minutes = String(now.getMinutes()).padStart(2, "0");
+
+    const seconds = String(now.getSeconds()).padStart(2, "0");
+
+    return `${year}-${month}-${date} ${hours}:${minutes}:${seconds}`;
+  };
+
   const updateStatus = async (complaintId, newStatus) => {
     try {
-      const res = await axios.post("/complaint/updateStatus", {
-        id: complaintId,
-        status: newStatus,
-        empId,
-      });
+      setUpdating(complaintId);
 
-      if (res.status === 200) {
-        toast.success("Status Updated!");
-        fetchAssignedComplaints();
+      const commentTime = getCurrentDateTime();
+
+      const response = await axios.post(
+        "/complaint/updatecomplaint",
+        {
+          id: complaintId,
+          status: newStatus,
+          empId: empId,
+          commentTime: commentTime
+        }
+      );
+
+      console.log("Status update response:", response.data);
+
+      if (
+        response.status === 200 &&
+        response.data.value?.updated === true
+      ) {
+        toast.success(`Complaint marked as ${newStatus}`);
+
+        await fetchComplaints();
       } else {
-        toast.error("Failed to update status");
+        toast.error("Failed to update complaint");
       }
-    } catch (err) {
-      console.log(err);
-      toast.error("Failed to update status");
+    } catch (error) {
+      console.log(
+        "Update status error:",
+        error.response?.data || error
+      );
+
+      toast.error("Failed to update complaint");
+    } finally {
+      setUpdating(null);
     }
   };
 
-  // ⭐ Add comment
-  const submitComment = async () => {
-    if (!selectedComplaint) return toast.error("Select a complaint first");
-    if (!comment.trim()) return toast.error("Comment cannot be empty!");
+  const handleCommentChange = (complaintId, value) => {
+    setComments((prev) => ({
+      ...prev,
+      [complaintId]: value
+    }));
+  };
+
+  const submitComment = async (complaintId) => {
+    const comment = comments[complaintId] || "";
+
+    if (!comment.trim()) {
+      toast.error("Please write a comment");
+      return;
+    }
 
     try {
-      const res = await axios.post("/complaint/addcomment", {
-        id: selectedComplaint,
-        comment,
-        empId,
-        commentTime: new Date().toISOString(),
-      });
+      const commentTime = getCurrentDateTime();
 
-      if (res.status === 200) {
-        toast.success("Comment Added");
-        setComment("");
+      const response = await axios.post(
+        "/complaint/addcomment",
+        {
+          id: complaintId,
+          comment: comment.trim(),
+          empId: empId,
+          commentTime: commentTime
+        }
+      );
+
+      console.log("Comment response:", response.data);
+
+      if (
+        response.status === 200 &&
+        response.data.commentCreated === true
+      ) {
+        toast.success("Comment added successfully");
+
+        setComments((prev) => ({
+          ...prev,
+          [complaintId]: ""
+        }));
       } else {
         toast.error("Failed to add comment");
       }
-    } catch (err) {
-      console.log(err);
-      toast.error("Error adding comment");
+    } catch (error) {
+      console.log(
+        "Add comment error:",
+        error.response?.data || error
+      );
+
+      toast.error("Failed to add comment");
     }
+  };
+
+  const getStatusClass = (status) => {
+    if (status === "Pending") {
+      return "bg-yellow-600";
+    }
+
+    if (status === "Working") {
+      return "bg-blue-600";
+    }
+
+    if (status === "Resolved") {
+      return "bg-green-600";
+    }
+
+    return "bg-gray-600";
   };
 
   return (
     <div className="min-h-screen bg-[#0f172a] text-white flex flex-col">
+
       <Navbar />
+
       <Sidebar role="employee" />
 
       <Toaster position="top-right" />
 
-      <div className="md:ml-64 pt-24 px-6 pb-10 animate-fadeIn flex-1">
-        <h1 className="text-3xl font-bold mb-6">Quick Update</h1>
+      <div className="md:ml-64 pt-24 px-6 pb-10 flex-1">
 
-        {/* LOADING */}
-        {loading && <p className="text-gray-300">Loading complaints...</p>}
+        <h1 className="text-3xl font-bold mb-8">
+          Quick Update
+        </h1>
 
-        {/* Complaints List */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {complaints.map((c) => (
-            <div
-              key={c.complaint_number}
-              className="bg-white/5 border border-white/10 rounded-lg p-5 shadow-lg hover:bg-white/10 transition"
-            >
-              <h2 className="text-lg font-semibold">{c.complaint_type}</h2>
-              <p className="text-gray-300 text-sm mt-2">{c.complaint_description}</p>
-
-              <div className="flex items-center gap-2 mt-3 text-sm">
-                <span className="px-2 py-1 bg-blue-600 rounded text-white text-xs">
-                  CUId: {c.complaint_number}
-                </span>
-
-                <span className="px-2 py-1 bg-yellow-600 rounded text-white text-xs">
-                  Priority: {c.priority || "Low"}
-                </span>
-
-                <span className="px-2 py-1 bg-green-700 rounded text-white text-xs">
-                  Status: {c.complaint_status}
-                </span>
-              </div>
-
-              {/* STATUS BUTTONS */}
-              <div className="flex flex-row gap-3 mt-4">
-                <button
-                  onClick={() => updateStatus(c.complaint_number, "Working")}
-                  className="px-3 py-1 rounded bg-blue-600 hover:bg-blue-700 transition text-sm"
-                >
-                  Mark Working
-                </button>
-
-                <button
-                  onClick={() => updateStatus(c.complaint_number, "Resolved")}
-                  className="px-3 py-1 rounded bg-green-600 hover:bg-green-700 transition text-sm"
-                >
-                  Mark Resolved
-                </button>
-              </div>
-
-              {/* COMMENT BOX */}
-              <div className="mt-4">
-                <textarea
-                  className="w-full bg-black/30 border border-white/20 rounded-lg p-2 text-sm text-white"
-                  placeholder="Add a comment..."
-                  value={selectedComplaint === c.complaint_number ? comment : ""}
-                  onChange={(e) => {
-                    setSelectedComplaint(c.complaint_number);
-                    setComment(e.target.value);
-                  }}
-                ></textarea>
-
-                <button
-                  onClick={submitComment}
-                  className="mt-2 w-full py-2 rounded bg-purple-600 hover:bg-purple-700 transition"
-                >
-                  Submit Comment
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* No Complaints */}
-        {!loading && complaints.length === 0 && (
-          <p className="text-center text-gray-400 mt-10 text-lg">
-            No complaints assigned to you.
+        {loading && (
+          <p className="text-gray-400 text-lg">
+            Loading assigned complaints...
           </p>
         )}
+
+        {!loading && complaints.length === 0 && (
+          <div className="bg-white/5 border border-white/10 rounded-xl p-10 text-center">
+            <p className="text-gray-400 text-lg">
+              No complaints assigned to you.
+            </p>
+          </div>
+        )}
+
+        {!loading && complaints.length > 0 && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
+            {complaints.map((complaint) => (
+
+              <div
+                key={complaint.complaint_number}
+                className="bg-white/5 border border-white/10 rounded-xl p-6 shadow-lg"
+              >
+
+                <div className="flex justify-between items-start gap-4">
+
+                  <div>
+                    <h2 className="text-xl font-semibold">
+                      {complaint.complaint_type || "Complaint"}
+                    </h2>
+
+                    <p className="text-gray-300 mt-2">
+                      {complaint.complaint_description}
+                    </p>
+                  </div>
+
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusClass(
+                      complaint.complaint_status
+                    )}`}
+                  >
+                    {complaint.complaint_status}
+                  </span>
+
+                </div>
+
+                <div className="flex flex-wrap gap-2 mt-5">
+
+                  <span className="px-3 py-1 bg-blue-600 rounded text-xs">
+                    CUId: {complaint.complaint_number}
+                  </span>
+
+                  <span className="px-3 py-1 bg-orange-600 rounded text-xs">
+                    Priority: {complaint.priority || "Low"}
+                  </span>
+
+                  <span className="px-3 py-1 bg-gray-700 rounded text-xs">
+                    Registered:{" "}
+                    {complaint.registration_date
+                      ? complaint.registration_date.slice(0, 10)
+                      : "N/A"}
+                  </span>
+
+                </div>
+
+                {complaint.estimated_time && (
+                  <p className="text-gray-400 text-sm mt-3">
+                    Estimated Completion:{" "}
+                    {complaint.estimated_time.slice(0, 10)}
+                  </p>
+                )}
+
+                {complaint.completion_time && (
+                  <p className="text-gray-400 text-sm mt-2">
+                    Completion Time:{" "}
+                    {complaint.completion_time}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap gap-3 mt-6">
+
+                  <button
+                    onClick={() =>
+                      updateStatus(
+                        complaint.complaint_number,
+                        "Working"
+                      )
+                    }
+                    disabled={
+                      updating === complaint.complaint_number ||
+                      complaint.complaint_status === "Working"
+                    }
+                    className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed transition"
+                  >
+                    {updating === complaint.complaint_number
+                      ? "Updating..."
+                      : "Mark Working"}
+                  </button>
+
+                  <button
+                    onClick={() =>
+                      updateStatus(
+                        complaint.complaint_number,
+                        "Resolved"
+                      )
+                    }
+                    disabled={
+                      updating === complaint.complaint_number ||
+                      complaint.complaint_status === "Resolved"
+                    }
+                    className="px-4 py-2 rounded-lg bg-green-600 hover:bg-green-700 disabled:bg-gray-600 disabled:cursor-not-allowed transition"
+                  >
+                    {updating === complaint.complaint_number
+                      ? "Updating..."
+                      : "Mark Resolved"}
+                  </button>
+
+                </div>
+
+                <div className="mt-6">
+
+                  <label className="block text-sm text-gray-300 mb-2">
+                    Add Comment
+                  </label>
+
+                  <textarea
+                    value={
+                      comments[complaint.complaint_number] || ""
+                    }
+                    onChange={(e) =>
+                      handleCommentChange(
+                        complaint.complaint_number,
+                        e.target.value
+                      )
+                    }
+                    placeholder="Write a note about this complaint..."
+                    rows="3"
+                    className="w-full bg-black/30 border border-white/20 rounded-lg p-3 text-white placeholder-gray-500 outline-none focus:border-blue-500 resize-none"
+                  />
+
+                  <button
+                    onClick={() =>
+                      submitComment(
+                        complaint.complaint_number
+                      )
+                    }
+                    className="mt-3 w-full py-2 rounded-lg bg-purple-600 hover:bg-purple-700 transition"
+                  >
+                    Add Comment
+                  </button>
+
+                </div>
+
+              </div>
+
+            ))}
+
+          </div>
+        )}
+
       </div>
+
     </div>
   );
 }

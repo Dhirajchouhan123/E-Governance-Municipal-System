@@ -1,15 +1,16 @@
-// backend/controllers/adminController.js
 const Admin = require('../model/adminModel');
 const generateUniqueId = require('generate-unique-id');
+const jwt = require('jsonwebtoken');
 
-/**
- * Register a new admin (useful for initial setup or creating more admins)
- * Expects: { name, passcode, profileImage? }
- */
 const registerAdmin = async (req, res) => {
   try {
     const data = req.body;
-    const id = generateUniqueId({ length: 6, useLetters: false });
+
+    const id = generateUniqueId({
+      length: 6,
+      useLetters: false
+    });
+
     const adminDoc = new Admin({
       adminId: `ADM${id}`,
       admin_name: data.name || data.admin_name,
@@ -18,48 +19,101 @@ const registerAdmin = async (req, res) => {
     });
 
     await adminDoc.save();
-    return res.json({ register: true, adminId: adminDoc.adminId });
+
+    return res.json({
+      register: true,
+      adminId: adminDoc.adminId
+    });
+
   } catch (err) {
     console.error("admin register error:", err);
-    // If duplicate key
-    if (err.code === 11000) return res.json({ register: false, error: 'duplicate' });
-    return res.status(500).json({ register: false, error: err.message });
+
+    if (err.code === 11000) {
+      return res.json({
+        register: false,
+        error: "duplicate"
+      });
+    }
+
+    return res.status(500).json({
+      register: false,
+      error: err.message
+    });
   }
 };
 
-/**
- * Auth for admin login
- * Expects: { username, password } or { admin_id, password } depending on frontend.
- * We'll accept `username` or `admin_id` or `admin_name`.
- */
 const auth = async (req, res) => {
   try {
     const data = req.body;
-    const username = data.username || data.admin_id || data.admin_name;
-    const password = data.password || data.passcode;
 
-    if (!username || !password) return res.json({ exists: 0 });
+    const username =
+      data.username ||
+      data.admin_id ||
+      data.admin_name;
 
-    // Try find by admin_name or adminId
+    const password =
+      data.password ||
+      data.passcode;
+
+    if (!username || !password) {
+      return res.json({
+        exists: 0
+      });
+    }
+
     const admin = await Admin.findOne({
-      $or: [{ admin_name: username }, { adminId: username }]
+      $or: [
+        { admin_name: username },
+        { adminId: username }
+      ]
     }).lean();
 
-    if (!admin) return res.json({ exists: 0 });
+    if (!admin) {
+      return res.json({
+        exists: 0
+      });
+    }
 
-    // Plaintext comparison to match your existing users flow
-    if (admin.passcode !== password) return res.json({ exists: 0 });
+    if (admin.passcode !== password) {
+      return res.json({
+        exists: 0
+      });
+    }
+
+    const token = jwt.sign(
+      {
+        user_id: admin.adminId,
+        user: admin.admin_name,
+        type: "admin"
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: "7d"
+      }
+    );
+
+    res.cookie("token", token, {
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60 * 1000
+    });
 
     return res.json({
       exists: 1,
-      type: 'admin',
+      type: "admin",
       user: admin.admin_name,
       user_id: admin.adminId,
       profile_image: admin.profile_image || null
     });
+
   } catch (err) {
     console.error("admin auth error:", err);
-    return res.status(500).json({ exists: 0, error: err.message });
+
+    return res.status(500).json({
+      exists: 0,
+      error: err.message
+    });
   }
 };
 

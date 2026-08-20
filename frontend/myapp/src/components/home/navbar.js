@@ -18,9 +18,6 @@ export default function Navbar() {
 
   const dropdownRef = useRef();
 
-  // ------------------------------
-  // Role Badge
-  // ------------------------------
   const getRoleBadge = () => {
     if (!value.exists) return null;
 
@@ -28,10 +25,11 @@ export default function Navbar() {
       admin: { label: "Admin", color: "bg-red-600" },
       employee: { label: "Employee", color: "bg-blue-600" },
       user: { label: "Citizen", color: "bg-green-600" },
-      corporator: { label: "Corporator", color: "bg-purple-600" },
+      corporator: { label: "Corporator", color: "bg-purple-600" }
     };
 
     const r = roles[value.type];
+
     if (!r) return null;
 
     return (
@@ -43,85 +41,128 @@ export default function Navbar() {
     );
   };
 
-  // ------------------------------
-  // Update Profile Image
-  // ------------------------------
   useEffect(() => {
     try {
       if (value.exists && value.profile_image) {
         setProfileImage(Buffer.from(value.profile_image).toString());
+      } else {
+        setProfileImage(header_user);
       }
     } catch (err) {
       console.log(err);
+      setProfileImage(header_user);
     }
   }, [value]);
 
-  // ------------------------------
-  // Dropdown Links Based on Role
-  // ------------------------------
   let dropdownLinks = [];
 
   if (!value.exists) {
     dropdownLinks = [
-      { name: "Login", link: "/loginchoice", icon: <FaUser /> },
-      { name: "Employee Signup", link: "/workersignup", icon: <FaUserTie /> },
+      {
+        name: "Login",
+        link: "/loginchoice",
+        icon: <FaUser />
+      },
+      {
+        name: "Employee Signup",
+        link: "/workersignup",
+        icon: <FaUserTie />
+      }
     ];
   } else if (value.type === "user") {
     dropdownLinks = [
-      { name: "My Complaints", link: "/usercomplaints", icon: <FaUser /> },
-      { name: "Logout", link: "/", logout: true },
+      {
+        name: "My Complaints",
+        link: "/usercomplaints",
+        icon: <FaUser />
+      },
+      {
+        name: "Logout",
+        link: "/",
+        logout: true
+      }
     ];
   } else if (value.type === "employee") {
     dropdownLinks = [
-      { name: "My Dashboard", link: "/empdash", icon: <FaUserTie /> },
-      { name: "Logout", link: "/", logout: true },
+      {
+        name: "My Dashboard",
+        link: "/empdash",
+        icon: <FaUserTie />
+      },
+      {
+        name: "Logout",
+        link: "/",
+        logout: true
+      }
     ];
   } else if (value.type === "admin") {
     dropdownLinks = [
-      { name: "Admin Dashboard", link: "/admindash", icon: <FaShieldAlt /> },
-      { name: "Logout", link: "/", logout: true },
+      {
+        name: "Admin Dashboard",
+        link: "/admindash",
+        icon: <FaShieldAlt />
+      },
+      {
+        name: "Logout",
+        link: "/",
+        logout: true
+      }
     ];
   }
 
-  // ------------------------------
-  // Close dropdown on outside click
-  // ------------------------------
   useEffect(() => {
     const closeDrop = (e) => {
-      if (dropdown && dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+      if (
+        dropdown &&
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target)
+      ) {
         setDropdown(false);
       }
     };
 
     document.addEventListener("mousedown", closeDrop);
-    return () => document.removeEventListener("mousedown", closeDrop);
+
+    return () => {
+      document.removeEventListener("mousedown", closeDrop);
+    };
   }, [dropdown]);
 
-  // ------------------------------
-  // Main Links
-  // ------------------------------
   const Links = [
-    { name: "Home", link: "/" },
-    { name: "About", link: "/about" },
-    { name: "Contact", link: "/contact" },
+    {
+      name: "Home",
+      link: "/"
+    },
+    {
+      name: "About",
+      link: "/about"
+    },
+    {
+      name: "Contact",
+      link: "/contact"
+    }
   ];
 
   return (
     <div className="w-full fixed top-0 z-50 bg-[#0c0c0c]/80 backdrop-blur-xl border-b border-white/10 shadow-lg transition-all duration-300">
+
       <div className="container mx-auto px-5 py-3 flex items-center justify-between">
 
-        {/* LOGO */}
         <div
           className="flex items-center gap-3 cursor-pointer"
           onClick={() => navigate("/")}
         >
-          <img src="logo.png" className="h-10 w-10" alt="logo" />
+          <img
+            src={header_user}
+            className="h-10 w-10 rounded-full object-cover border border-white/20"
+            alt="My City My Pride"
+          />
+
           <h1 className="text-white text-xl font-[Lobster] drop-shadow-lg">
             My City My Pride
           </h1>
         </div>
 
-        {/* DESKTOP LINKS */}
         <div className="hidden md:flex gap-10">
           {Links.map((item) => (
             <p
@@ -134,8 +175,8 @@ export default function Navbar() {
           ))}
         </div>
 
-        {/* USER DROPDOWN */}
         <div className="relative" ref={dropdownRef}>
+
           <div
             className="flex items-center gap-2 cursor-pointer"
             onClick={() => setDropdown((d) => !d)}
@@ -144,7 +185,7 @@ export default function Navbar() {
 
             <img
               src={profileImage}
-              className="h-10 w-10 rounded-full border border-white/20"
+              className="h-10 w-10 rounded-full border border-white/20 object-cover"
               alt="user"
             />
 
@@ -155,17 +196,22 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* DROPDOWN MENU */}
           {dropdown && (
             <div className="absolute right-0 mt-3 bg-[#1b1b1b] border border-white/10 rounded-lg shadow-2xl w-56 animate-slideDown">
+
               {dropdownLinks.map((d, i) => (
                 <div
                   key={i}
                   onClick={() => {
                     if (d.logout) {
-                      setValue({ exists: false });
+                      setValue({
+                        exists: false,
+                        loading: false
+                      });
+
                       setProfileImage(header_user);
                     }
+
                     navigate(d.link);
                     setDropdown(false);
                   }}
@@ -175,20 +221,24 @@ export default function Navbar() {
                   {d.name}
                 </div>
               ))}
+
             </div>
           )}
+
         </div>
 
-        {/* MOBILE MENU BUTTON */}
-        <div className="md:hidden text-white text-3xl cursor-pointer" onClick={() => setMobileMenu(!mobileMenu)}>
+        <div
+          className="md:hidden text-white text-3xl cursor-pointer"
+          onClick={() => setMobileMenu(!mobileMenu)}
+        >
           {mobileMenu ? <HiX /> : <HiMenuAlt3 />}
         </div>
 
       </div>
 
-      {/* MOBILE MENU */}
       {mobileMenu && (
         <div className="md:hidden w-full bg-[#0c0c0c]/95 backdrop-blur-md py-4 px-6 animate-slideDown">
+
           {Links.map((item) => (
             <p
               key={item.name}
@@ -201,8 +251,10 @@ export default function Navbar() {
               {item.name}
             </p>
           ))}
+
         </div>
       )}
+
     </div>
   );
 }

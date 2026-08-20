@@ -3,50 +3,100 @@ import Navbar from "../home/navbar";
 import Footer from "../home/footer";
 import AdminDashBody from "./task_admin_assg";
 import { UserContext } from "../context";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import Table from "./empManage";
 
 export default function AdminDashboard() {
   const { value } = useContext(UserContext);
   const navigate = useNavigate();
-  const [tab, setTab] = useState(true);
+  const location = useLocation();
+
+  const [tab, setTab] = useState(
+    location.pathname !== "/admin/employees"
+  );
 
   useEffect(() => {
-    if (!value.exists) navigate("/login");
-    else if (value.exists && value.type !== "admin") navigate("/login");
-  }, []);
+    if (value.loading) return;
 
-  const handleClick = () => {
-    setTab(!tab);
+    if (!value.exists || value.type !== "admin") {
+      navigate("/adminlogin");
+      return;
+    }
+  }, [value, navigate]);
+
+  useEffect(() => {
+    if (location.pathname === "/admin/employees") {
+      setTab(false);
+    } else {
+      setTab(true);
+    }
+  }, [location.pathname]);
+
+  const handleTaskAssign = () => {
+    setTab(true);
+    navigate("/admin/taskassign");
   };
 
+  const handleManageEmployees = () => {
+    setTab(false);
+    navigate("/admin/employees");
+  };
+
+  if (value.loading) {
+    return (
+      <div className="min-h-screen bg-[#171717] flex items-center justify-center">
+        <p className="text-white text-xl">
+          Loading...
+        </p>
+      </div>
+    );
+  }
+
+  if (!value.exists || value.type !== "admin") {
+    return null;
+  }
+
   return (
-    <div className="bg-[#171717]">
+    <div className="min-h-screen bg-[#171717]">
+
       <Navbar />
-      <div className="flex flex-row items-center justify-center mx-auto mt-[75px] pt-6 gap-8 w-9/12">
-        <div
-          onClick={handleClick}
-          className={`bg-[#303030] px-8 py-1 rounded-lg text-white font-[Poppins] w-1/2 hover:bg-blue-900 hover:cursor-pointer ${
-            tab ? "bg-blue-900" : "bg-[#303030]"
-          }`}
-        >
-          Task Assign
+
+      <div className="mt-[75px] pt-6">
+
+        <div className="flex flex-row items-center justify-center mx-auto gap-8 w-9/12">
+
+          <button
+            onClick={handleTaskAssign}
+            className={`px-8 py-2 rounded-lg text-white font-[Poppins] w-1/2 transition ${
+              tab
+                ? "bg-blue-900"
+                : "bg-[#303030] hover:bg-blue-900"
+            }`}
+          >
+            Task Assign
+          </button>
+
+          <button
+            onClick={handleManageEmployees}
+            className={`px-8 py-2 rounded-lg text-white font-[Poppins] w-1/2 transition ${
+              !tab
+                ? "bg-blue-900"
+                : "bg-[#303030] hover:bg-blue-900"
+            }`}
+          >
+            Manage Employee
+          </button>
+
         </div>
 
-        <div
-          onClick={handleClick}
-          className={`bg-[#303030] px-8 py-1 rounded-lg text-white font-[Poppins] w-1/2 hover:bg-blue-900 hover:cursor-pointer ${
-            !tab ? "bg-blue-900" : "bg-[#303030]"
-          }`}
-        >
-          Manage Employee
-        </div>
+        {tab && <AdminDashBody />}
+
+        {!tab && <Table />}
+
       </div>
 
-      {tab && <AdminDashBody />}
-      {!tab && <Table />}
-
       <Footer />
+
     </div>
   );
 }
