@@ -94,7 +94,6 @@ function App() {
       <Router>
         <UserContext.Provider value={{ value, setValue }}>
           <Routes>
-
             <Route path="/" element={<Home />} />
 
             <Route path="/loginchoice" element={<LoginChoice />} />
@@ -195,7 +194,6 @@ function App() {
               path="/workersignup"
               element={<WorkerSignup />}
             />
-
           </Routes>
         </UserContext.Provider>
       </Router>
