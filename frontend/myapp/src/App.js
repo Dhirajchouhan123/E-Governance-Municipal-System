@@ -51,13 +51,10 @@ function App() {
         const API_URL =
           process.env.REACT_APP_API_URL || "http://localhost:3307";
 
-        const response = await fetch(
-          `${API_URL}/user/session`,
-          {
-            method: "GET",
-            credentials: "include"
-          }
-        );
+        const response = await fetch(`${API_URL}/user/session`, {
+          method: "GET",
+          credentials: "include"
+        });
 
         const data = await response.json();
 
@@ -94,6 +91,7 @@ function App() {
       <Router>
         <UserContext.Provider value={{ value, setValue }}>
           <Routes>
+
             <Route path="/" element={<Home />} />
 
             <Route path="/loginchoice" element={<LoginChoice />} />
@@ -194,6 +192,7 @@ function App() {
               path="/workersignup"
               element={<WorkerSignup />}
             />
+
           </Routes>
         </UserContext.Provider>
       </Router>
